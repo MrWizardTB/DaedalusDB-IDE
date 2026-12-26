@@ -1389,8 +1389,13 @@ fn picked(ide: &Ide, all: bool) -> Option<(PathBuf, String, Vec<String>)> {
         sql::statements(language, &e.buffer.slice(c.range()))
     } else {
         let s = sql::statement_at(language, &rope.to_string(), rope.char_to_byte(c.head));
-        if s.is_empty() { Vec::new() } else { vec![s] }
+        vec![s]
     };
+    let list = list
+        .iter()
+        .map(|s| sql::without_lead(language, s))
+        .filter(|s| !s.is_empty())
+        .collect();
     Some((e.path.clone(), language.to_string(), list))
 }
 

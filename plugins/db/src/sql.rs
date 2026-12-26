@@ -113,6 +113,27 @@ fn parts(text: &str, blank: bool) -> Vec<Range<usize>> {
     out
 }
 
+/// A statement without the comments in front of it, as it is run and kept in
+/// the history. Only comments are taken: the statement itself stays as written.
+pub fn without_lead(language: &str, s: &str) -> String {
+    let (line, block) = match language {
+        "sql" => ("--", true),
+        "mongodb" => ("//", true),
+        "redis" => ("#", false),
+        _ => return s.trim().into(),
+    };
+    let mut rest = s.trim_start();
+    loop {
+        if rest.starts_with(line) {
+            rest = rest.find('\n').map_or("", |n| &rest[n + 1..]).trim_start();
+        } else if block && rest.starts_with("/*") {
+            rest = rest.find("*/").map_or("", |n| &rest[n + 2..]).trim_start();
+        } else {
+            return rest.trim_end().into();
+        }
+    }
+}
+
 /// The statement a caret is in, or the one before it when it stands behind
 /// the last one.
 pub fn statement_at(language: &str, text: &str, caret: usize) -> String {
@@ -260,6 +281,14 @@ pub fn complete(ide: &Ide, ed: &Editor, start: usize) -> Vec<Completion> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn comments_in_front_are_not_run() {
+        assert_eq!(without_lead("sql", "-- runs it\n/* a */ select 1"), "select 1");
+        assert_eq!(without_lead("sql", "-- only a comment"), "");
+        assert_eq!(without_lead("sql", "select 1 -- stays"), "select 1 -- stays");
+        assert_eq!(without_lead("redis", "# note\nGET a"), "GET a");
+    }
+
     use super::*;
     use crate::state::{Column, Item};
 

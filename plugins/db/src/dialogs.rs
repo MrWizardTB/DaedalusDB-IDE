@@ -494,7 +494,13 @@ impl Dialog for CreateTable {
                         "default",
                         110.0,
                     );
-                    check(ui, &mut c.not_null, "not null");
+                    if c.key {
+                        // A primary key is never null: the box says so and cannot be cleared.
+                        let mut always = true;
+                        ui.add_enabled_ui(false, |ui| check(ui, &mut always, "not null"));
+                    } else {
+                        check(ui, &mut c.not_null, "not null");
+                    }
                     check(ui, &mut c.key, "key");
                     if icon_button(ui, "minus", "Remove the column", false).clicked() {
                         remove = Some(i);
