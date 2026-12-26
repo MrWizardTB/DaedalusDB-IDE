@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Puts Daedalus DB's database helper beside the drivers in ../.build/lib. Node.js and the
+# drivers come from Daedalus Web's bundle (run DaedalusWeb/scripts/bundle first); this
+# never touches lib/tools, which is Daedalus Web's.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+build=$(cd ../.build && pwd)
+[ -d "$build/lib/node_modules/pg" ] || { echo "Run ../DaedalusWeb/scripts/bundle first." >&2; exit 1; }
+# Copied, not linked: Node looks for packages beside the real file.
+rm -rf "$build/lib/dbtools"
+cp -r tools "$build/lib/dbtools"

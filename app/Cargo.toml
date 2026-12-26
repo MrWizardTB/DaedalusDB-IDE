@@ -1,0 +1,15 @@
+[package]
+name = "daedalus-db"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Daedalus DB: an IDE for databases"
+
+[dependencies]
+daedalus-ai.workspace = true
+daedalus-plugin-db.workspace = true
+daedalus-ui.workspace = true
+
+[lints]
+workspace = true
