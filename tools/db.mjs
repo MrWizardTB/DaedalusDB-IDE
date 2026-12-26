@@ -16,6 +16,8 @@
 import { createInterface } from "node:readline";
 import { readFileSync, createWriteStream } from "node:fs";
 
+// A read that still writes, or locks rows: it needs the transaction.
+const WRITES_IN_READ = /\b(into|for\s+update|for\s+share|for\s+no\s+key\s+update|nextval|setval|insert|update|delete|merge)\b/i;
 const WRITES = /\b(insert|update|delete|merge|drop|create|alter|truncate|grant|revoke|into|call|exec|execute|set|begin|declare)\b/i;
 const READ_ONLY = "This connection is read-only. It only runs statements that read.";
 
@@ -969,7 +971,10 @@ async function handle(m) {
       if (!db.ddl) throw new Error("This database has no statements that make its objects.");
       return { text: await db.ddl(m.schema, m.name, m.kind, m.arguments) };
     case "run": {
-      if (manual && db.begin && !db.inTx() && !db.setManual && !/^\s*(begin|start\s+transaction|commit|rollback|end)\b/i.test(m.text)) {
+      // A transaction opens with the first statement that may write, not with a plain read.
+      const bare = m.text.replace(/^(\s*(--[^\n]*(\n|$)|\/\*[\s\S]*?\*\/))*/, "");
+      const reads = !bare.trim() || /^\s*(select|show|explain|values|table|with)\b/i.test(bare) && !WRITES_IN_READ.test(bare);
+      if (manual && db.begin && !db.inTx() && !db.setManual && !reads && !/^\s*(begin|start\s+transaction|commit|rollback|end)\b/i.test(bare)) {
         await db.begin();
       }
       return { ...(await db.run(m.text, m.limit || 500)), ...tx() };
