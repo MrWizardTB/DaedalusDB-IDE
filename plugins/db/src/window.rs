@@ -266,11 +266,7 @@ impl Databases {
                         Do::Run(conn.into(), vec![truncate], format!("Delete every row of {}?", i.name)),
                     );
                 }
-                let what = match i.kind.as_str() {
-                    "materialized view" => "materialized view",
-                    "foreign table" => "foreign table",
-                    k => k,
-                };
+                let what = i.kind.as_str();
                 let target = if matches!(i.kind.as_str(), "function" | "procedure") && kind == "postgresql" {
                     format!("{full}({})", i.arguments)
                 } else {

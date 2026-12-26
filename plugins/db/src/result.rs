@@ -501,18 +501,18 @@ fn grid(ui: &mut Ui, t: &Table, v: &mut View, editable: bool, act: &mut Option<D
             let (enter, escape) = ui.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
             if escape {
                 v.editing = None;
-            } else if (out.lost_focus() && !escape) || enter {
-                if let Some(e) = v.editing.take() {
-                    let old = match e.row {
-                        Row::Old(i) => t.rows.get(i).and_then(|row| row.get(e.col)).cloned().flatten(),
-                        Row::New(_) => None,
-                    };
-                    let same = matches!(e.row, Row::Old(_)) && old.as_deref() == Some(e.text.as_str());
-                    if same {
-                        edit.push(Edit::Revert(e.row, e.col));
-                    } else {
-                        edit.push(Edit::Set(e.row, e.col, Some(e.text)));
-                    }
+            } else if (out.lost_focus() || enter)
+                && let Some(e) = v.editing.take()
+            {
+                let old = match e.row {
+                    Row::Old(i) => t.rows.get(i).and_then(|row| row.get(e.col)).cloned().flatten(),
+                    Row::New(_) => None,
+                };
+                let same = matches!(e.row, Row::Old(_)) && old.as_deref() == Some(e.text.as_str());
+                if same {
+                    edit.push(Edit::Revert(e.row, e.col));
+                } else {
+                    edit.push(Edit::Set(e.row, e.col, Some(e.text)));
                 }
             }
         }
