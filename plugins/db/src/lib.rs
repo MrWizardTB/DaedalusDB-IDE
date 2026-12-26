@@ -14,7 +14,7 @@ mod window;
 use std::path::Path;
 
 use daedalus_ui::egui::{RichText, Ui};
-use daedalus_ui::ext::{Action, Corner, Extensions, Plugin};
+use daedalus_ui::ext::{Action, Corner, EditorHook, Extensions, Plugin};
 use daedalus_ui::ide::Ide;
 use daedalus_ui::widgets::{icon_button, menu_item, menu_of};
 use daedalus_ui::{icons, theme};
@@ -147,6 +147,10 @@ impl Plugin for Database {
         x.core.languages.extend(languages::all().into_iter().map(Into::into));
         x.core.languages.extend(files::all().into_iter().map(Into::into));
         x.completers.push(sql::complete);
+        x.editor_hooks.push(EditorHook {
+            keys: dot_opens_list,
+            overlay: |_, _, _, _, _| {},
+        });
         x.windows.push(Box::<window::Databases>::default());
         x.ticks.push(explorer_first);
         x.windows.push(Box::<result::Results>::default());
@@ -264,4 +268,32 @@ fn explorer_first(ide: &mut Ide) {
         let _ = std::fs::write(&file, text);
     }
     ide.show_window("database");
+}
+
+/// As in DataGrip, a dot after a schema, a table or an alias opens the list of
+/// what is in it. The dot is seen as it is pressed and the list asked for in
+/// the next frame, when the dot is in the text.
+fn dot_opens_list(ui: &mut Ui, ed: &mut daedalus_ui::editor::Editor, ide: &mut Ide) {
+    if !ed.language.as_ref().is_some_and(|l| l.id == "sql") {
+        return;
+    }
+    let id = daedalus_ui::egui::Id::unique(("database dot", ed.path.clone()));
+    let waiting = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    if waiting {
+        ui.data_mut(|d| d.remove::<bool>(id));
+        let head = ed.carets.primary().head;
+        let after_dot = head > 0 && ed.buffer.rope().get_char(head - 1) == Some('.');
+        if after_dot && ed.completing.is_none() {
+            daedalus_ui::code::complete(ide, ed, Some('.'));
+        }
+    }
+    let dot = ui.input(|i| {
+        i.events
+            .iter()
+            .any(|e| matches!(e, daedalus_ui::egui::Event::Text(t) if t.ends_with('.')))
+    });
+    if dot {
+        ui.data_mut(|d| d.insert_temp(id, true));
+        ui.ctx().request_repaint();
+    }
 }

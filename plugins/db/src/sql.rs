@@ -126,7 +126,8 @@ pub fn without_lead(language: &str, s: &str) -> String {
     loop {
         if rest.starts_with(line) {
             rest = rest.find('\n').map_or("", |n| &rest[n + 1..]).trim_start();
-        } else if block && rest.starts_with("/*") {
+        } else if block && rest.starts_with("/*") && !rest.starts_with("/*+") && !rest.starts_with("/*!") {
+            // `/*+ … */` is a planner hint and `/*! … */` is MySQL code: both are part of the statement.
             rest = rest.find("*/").map_or("", |n| &rest[n + 2..]).trim_start();
         } else {
             return rest.trim_end().into();
@@ -287,6 +288,10 @@ mod tests {
         assert_eq!(without_lead("sql", "-- only a comment"), "");
         assert_eq!(without_lead("sql", "select 1 -- stays"), "select 1 -- stays");
         assert_eq!(without_lead("redis", "# note\nGET a"), "GET a");
+        assert_eq!(
+            without_lead("sql", "/*+ SeqScan(t) */ select 1"),
+            "/*+ SeqScan(t) */ select 1"
+        );
     }
 
     use super::*;
