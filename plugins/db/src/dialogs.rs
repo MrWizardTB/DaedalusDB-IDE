@@ -141,7 +141,7 @@ impl Dialog for Export {
             );
             error(ui, &self.error);
             buttons(ui, |ui| {
-                done = button(ui, "Export", Look::Main).clicked();
+                done = button(ui, "Export", Look::Main).clicked() || daedalus_ui::dialogs::entered(ui);
                 cancel = button(ui, "Cancel", Look::Plain).clicked();
             });
         });
@@ -299,7 +299,7 @@ impl Dialog for Import {
             buttons(ui, |ui| {
                 let ok = !self.header || unknown.is_empty() || self.columns.is_empty();
                 ui.add_enabled_ui(ok, |ui| {
-                    done = button(ui, "Import", Look::Main).clicked();
+                    done = button(ui, "Import", Look::Main).clicked() || (ok && daedalus_ui::dialogs::entered(ui));
                 });
                 cancel = button(ui, "Cancel", Look::Plain).clicked();
             });
