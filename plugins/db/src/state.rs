@@ -65,7 +65,7 @@ impl Conn {
         })
     }
 
-    fn read(v: &Value) -> Option<Self> {
+    pub fn read(v: &Value) -> Option<Self> {
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
         let b = |k: &str| v[k].as_bool().unwrap_or(false);
         let c = Self {

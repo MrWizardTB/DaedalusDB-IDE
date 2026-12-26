@@ -21,4 +21,6 @@ It grew out of the Database plugin of Daedalus Web.
   **New Table**, **Truncate** and **Drop**, **Query History** (Ctrl+Alt+E).
 - **Completion** of schemas, tables, views, routines and columns; a dot opens the list.
 - The Result window grows for table data.
+- **New projects**: SQLite, PostgreSQL and MySQL Database, whose data source (`database.json`)
+  appears in the Database Explorer when the project opens.
 - CSV, JSON, YAML and Markdown files have colours.

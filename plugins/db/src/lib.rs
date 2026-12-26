@@ -6,6 +6,7 @@ mod dialogs;
 mod files;
 mod kinds;
 mod languages;
+mod projects;
 mod result;
 mod sql;
 mod state;
@@ -153,6 +154,7 @@ impl Plugin for Database {
         });
         x.windows.push(Box::<window::Databases>::default());
         x.ticks.push(explorer_first);
+        x.core.templates.extend(projects::templates());
         x.windows.push(Box::<result::Results>::default());
         x.corners.push(Corner {
             shows: query_path,
@@ -255,6 +257,7 @@ fn explorer_first(ide: &mut Ide) {
         return;
     }
     SEEN.with(|s| *s.borrow_mut() = Some(root.clone()));
+    projects::bring(ide, &root);
     let file = ide.env.config.join("database-projects.json");
     let mut known: Vec<std::path::PathBuf> = std::fs::read_to_string(&file)
         .ok()

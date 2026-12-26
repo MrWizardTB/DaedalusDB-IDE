@@ -11,11 +11,38 @@ It connects to SQLite, PostgreSQL, MySQL/MariaDB, SQL Server, Oracle, MongoDB an
 
 What was tested and what was not is in [docs/scope.md](docs/scope.md); what changed is in [docs/changes.md](docs/changes.md).
 
-## Building
+## New projects
 
-From this folder: `scripts/cargo-safe build -p daedalus-db`. It needs the Daedalus Platform next to it, in `../DaedalusPlatform`.
+New Project offers a **SQLite**, a **PostgreSQL** and a **MySQL Database**: a shop's schema
+with keys, an index and a view, seed data and example queries, written for that database. Each
+project lists its data source in `database.json`; when the project opens, Daedalus DB adds it
+to the Database Explorer, and the project's SQL files run on it when you run them. The PostgreSQL and MySQL
+projects also have a `compose.yaml` that starts a server with Docker.
 
-The database drivers and Node.js come from `../DaedalusWeb/scripts/bundle`. Then `scripts/bundle` puts the helper (`tools/db.mjs`) beside them, in `../.build/lib/dbtools`. To run from source, set `DAEDALUS_BUNDLED` to that `lib` folder.
+## Build
+
+    ../DaedalusWeb/scripts/bundle               # Node.js and the database drivers: once
+    scripts/bundle                              # the helper, beside them
+    DAEDALUS_BUNDLED=$PWD/../.build/lib scripts/cargo-safe run -p daedalus-db -- FOLDER
+
+The [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform) has to be cloned
+beside it, as `../DaedalusPlatform`, and [Daedalus Web](https://github.com/MrWizardTB/DaedalusWeb-IDE)
+as `../DaedalusWeb` (its `scripts/bundle` brings Node.js and the drivers). For this release:
+
+    git clone https://github.com/MrWizardTB/DaedalusDB-IDE.git DaedalusDB
+    git clone -b v1.0.6 https://github.com/MrWizardTB/DaedalusPlatform.git DaedalusPlatform
+    git clone -b v1.0.6 https://github.com/MrWizardTB/DaedalusWeb-IDE.git DaedalusWeb
+    cd DaedalusDB
+
+Build from inside this folder: `.cargo/config.toml` puts the build in `../.build`, which the
+editions share. Tests: `scripts/cargo-safe test -p daedalus-plugin-db`.
+
+| Folder | |
+|---|---|
+| `app` | `main.rs`: the name, the logo and the list of plugins |
+| `plugins/db` | The Database Explorer, results and data editing, consoles, dialogs, completion, new projects |
+| `tools` | `db.mjs`, the helper that talks to the databases |
+| `brand` | Logo and tiles (from the Daedalus Studio brand) |
 
 ## How it works
 

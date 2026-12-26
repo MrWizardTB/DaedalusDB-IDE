@@ -14,7 +14,7 @@ fn main() {
         name: "Daedalus DB",
         folder: "DB1.0",
         version: env!("CARGO_PKG_VERSION"),
-        releases: "",
+        releases: "MrWizardTB/DaedalusDB-IDE",
         about: "For databases: PostgreSQL, MySQL, SQLite, SQL Server, Oracle, MongoDB and Redis.",
         // The working IDE keeps the blue of focus and selection, as every Daedalus IDE;
         // the brand's blue is in the tile, the splash, Welcome and About.
