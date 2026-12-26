@@ -918,6 +918,13 @@ fn wake(ide: &mut Ide, name: &str) {
 }
 
 /// Opens a table's rows in a tab of their own, or shows the tab they are in.
+/// Table data wants room for its rows, as in DataGrip: the Result window grows
+/// to a good height, and a bigger one the user chose is kept.
+fn show_data(ide: &mut Ide) {
+    ide.show_window("result");
+    ide.layout.bottom_size = ide.layout.bottom_size.max(420.0);
+}
+
 pub fn open_data(ide: &mut Ide, name: &str, schema: &str, table: &str) {
     let tab = {
         let mut d = db(&ide.env);
@@ -935,7 +942,7 @@ pub fn open_data(ide: &mut Ide, name: &str, schema: &str, table: &str) {
         if let Some(id) = found {
             d.show_tab(id);
             drop(d);
-            ide.show_window("result");
+            show_data(ide);
             return;
         }
         let item = d.item(name, schema, table).cloned().unwrap_or_default();
@@ -959,7 +966,7 @@ pub fn open_data(ide: &mut Ide, name: &str, schema: &str, table: &str) {
         })
     };
     load(ide, tab);
-    ide.show_window("result");
+    show_data(ide);
 }
 
 /// The statement that shows a data tab's page.

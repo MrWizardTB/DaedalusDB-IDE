@@ -15,8 +15,10 @@ It grew out of the Database plugin of Daedalus Web.
   touches exactly one row.
 - **Query consoles** per data source, the data source and the transaction mode in the
   editor's corner, Run This Statement (Ctrl+Enter) and Run All (Ctrl+Alt+Enter).
-- **Manual transactions** with Commit and Rollback; a plain read does not open one.
+- **Manual transactions** with Commit and Rollback; any statement opens one, a select too.
 - **Stop** cancels the statement on the server.
 - **Explain Plan**, **Show DDL**, **Export** (CSV, TSV, JSON, SQL, Markdown), **Import CSV**,
   **New Table**, **Truncate** and **Drop**, **Query History** (Ctrl+Alt+E).
+- **Completion** of schemas, tables, views, routines and columns; a dot opens the list.
+- The Result window grows for table data.
 - CSV, JSON, YAML and Markdown files have colours.
