@@ -148,6 +148,7 @@ impl Plugin for Database {
         x.core.languages.extend(files::all().into_iter().map(Into::into));
         x.completers.push(sql::complete);
         x.windows.push(Box::<window::Databases>::default());
+        x.ticks.push(explorer_first);
         x.windows.push(Box::<result::Results>::default());
         x.corners.push(Corner {
             shows: query_path,
@@ -234,4 +235,33 @@ impl Plugin for Database {
             .icon("refresh"),
         );
     }
+}
+
+/// As in DataGrip, a project opened here for the first time shows the
+/// Database Explorer. After that the project's own layout decides, so a
+/// closed explorer stays closed.
+fn explorer_first(ide: &mut Ide) {
+    thread_local! {
+        static SEEN: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
+    }
+    let Some(root) = ide.project.as_ref().map(|p| p.root.clone()) else {
+        return;
+    };
+    if SEEN.with(|s| s.borrow().as_ref() == Some(&root)) {
+        return;
+    }
+    SEEN.with(|s| *s.borrow_mut() = Some(root.clone()));
+    let file = ide.env.config.join("database-projects.json");
+    let mut known: Vec<std::path::PathBuf> = std::fs::read_to_string(&file)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    if known.contains(&root) {
+        return;
+    }
+    known.push(root);
+    if let Ok(text) = serde_json::to_string_pretty(&known) {
+        let _ = std::fs::write(&file, text);
+    }
+    ide.show_window("database");
 }
