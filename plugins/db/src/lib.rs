@@ -2,6 +2,7 @@
 //! editing. Forked from Daedalus Web's Database plugin (DaedalusWeb/plugins/database).
 
 mod connect;
+mod dialogs;
 mod files;
 mod kinds;
 mod languages;
@@ -10,9 +11,13 @@ mod sql;
 mod state;
 mod window;
 
-use daedalus_ui::ext::{Action, Extensions, Plugin};
-use daedalus_ui::icons;
+use std::path::Path;
+
+use daedalus_ui::egui::{RichText, Ui};
+use daedalus_ui::ext::{Action, Corner, Extensions, Plugin};
 use daedalus_ui::ide::Ide;
+use daedalus_ui::widgets::{icon_button, menu_item, menu_of};
+use daedalus_ui::{icons, theme};
 
 pub struct Database;
 
@@ -20,6 +25,98 @@ fn is_query(ide: &Ide) -> bool {
     ide.editor()
         .and_then(|e| e.language.as_ref())
         .is_some_and(|l| matches!(l.id, "sql" | "mongodb" | "redis"))
+}
+
+fn query_path(_: &Ide, path: &Path) -> bool {
+    let ending = path.extension().and_then(|e| e.to_str()).unwrap_or_default();
+    matches!(ending, "sql" | "ddl" | "psql" | "mongodb" | "redis")
+}
+
+/// The connection of the file open now, connected.
+fn live_conn(ide: &Ide) -> Option<String> {
+    let path = ide.active_path()?;
+    let name = state::conn_of(ide, &path)?;
+    state::db(&ide.env).live.contains_key(&name).then_some(name)
+}
+
+/// The console's own bar, as DataGrip's: which database it runs on, and its
+/// transaction.
+fn corner_width(ide: &Ide) -> f32 {
+    let manual = live_conn(ide).is_some_and(|n| state::db(&ide.env).live.get(&n).is_some_and(|l| l.manual));
+    let name = ide
+        .active_path()
+        .and_then(|p| state::conn_of(ide, &p))
+        .unwrap_or_default();
+    #[allow(clippy::cast_precision_loss)]
+    let w = name.chars().count().clamp(8, 28) as f32 * 7.0 + 40.0;
+    w + 64.0 + if manual { 52.0 } else { 0.0 }
+}
+
+fn corner(ui: &mut Ui, ide: &mut Ide, path: &Path) {
+    let p = theme::p();
+    let now = state::conn_of(ide, path);
+    let all: Vec<(String, &'static str)> = state::db(&ide.env)
+        .conns
+        .iter()
+        .map(|c| (c.name.clone(), kinds::of(&c.kind).icon))
+        .collect();
+    let label = now.clone().unwrap_or_else(|| "No database".into());
+    let b = ui
+        .button(RichText::new(format!("{label} ▾")).color(p.text))
+        .on_hover_text("The database this file runs on");
+    let mut chosen = None;
+    let mut connect = false;
+    menu_of(&b, |ui| {
+        for (n, icon) in &all {
+            if menu_item(ui, icon, n, "", true).clicked() {
+                chosen = Some(n.clone());
+                ui.close();
+            }
+        }
+        if menu_item(ui, "add", "Connect to Database…", "", true).clicked() {
+            connect = true;
+            ui.close();
+        }
+    });
+    if let Some(n) = chosen {
+        state::attach(ide, path, &n);
+    }
+    if connect {
+        connect::open(ide, None);
+    }
+    let Some(name) = now else { return };
+    let (manual, tx, sql) = {
+        let d = state::db(&ide.env);
+        let l = d.live.get(&name);
+        let sql = d.conn(&name).is_some_and(|c| c.sql() && c.kind != "redis");
+        (l.is_some_and(|l| l.manual), l.is_some_and(|l| l.tx), sql && l.is_some())
+    };
+    if !sql {
+        return;
+    }
+    let word = if manual { "Tx: Manual" } else { "Tx: Auto" };
+    let tip = if manual {
+        "Statements wait for Commit. Click to commit each statement by itself."
+    } else {
+        "Each statement is committed by itself. Click to commit by hand."
+    };
+    if ui
+        .button(RichText::new(word).color(if tx { p.yellow } else { p.dim }))
+        .on_hover_text(tip)
+        .clicked()
+    {
+        state::set_manual(ide, &name, !manual);
+    }
+    if manual {
+        ui.add_enabled_ui(tx, |ui| {
+            if icon_button(ui, "commit", "Commit", false).clicked() {
+                state::end_tx(ide, &name, true);
+            }
+            if icon_button(ui, "undo", "Roll back", false).clicked() {
+                state::end_tx(ide, &name, false);
+            }
+        });
+    }
 }
 
 impl Plugin for Database {
@@ -30,7 +127,8 @@ impl Plugin for Database {
         "Database"
     }
     fn description(&self) -> &'static str {
-        "PostgreSQL, MySQL, SQLite, MongoDB, Redis, Oracle and Azure SQL: tables, queries and results."
+        "PostgreSQL, MySQL, SQLite, SQL Server, Oracle, MongoDB and Redis: the explorer, consoles, table data and its editing, \
+         transactions, DDL, export and import."
     }
     fn logo(&self) -> Option<&'static [u8]> {
         Some(include_bytes!("../logo.svg"))
@@ -43,11 +141,19 @@ impl Plugin for Database {
         for k in kinds::ALL {
             icons::add(k.icon, k.light, k.dark);
         }
+        for (name, svg) in window::ICONS {
+            icons::add(name, svg, svg);
+        }
         x.core.languages.extend(languages::all().into_iter().map(Into::into));
         x.core.languages.extend(files::all().into_iter().map(Into::into));
         x.completers.push(sql::complete);
         x.windows.push(Box::<window::Databases>::default());
         x.windows.push(Box::<result::Results>::default());
+        x.corners.push(Corner {
+            shows: query_path,
+            width: corner_width,
+            ui: corner,
+        });
         x.actions.push(
             Action::new("run-query", "Run This Statement", "Run", "Ctrl+Enter", state::run_here)
                 .icon("play")
@@ -66,12 +172,66 @@ impl Plugin for Database {
             .when(is_query),
         );
         x.actions.push(
-            Action::new("new-connection", "Connect to Database…", "File", "", |i| {
+            Action::new("explain-plan", "Explain Plan", "Run", "", state::explain)
+                .icon("structure")
+                .when(is_query),
+        );
+        x.actions.push(
+            Action::new("new-connection", "Connect to Database…", "Database", "", |i| {
                 connect::open(i, None)
             })
             .icon("database"),
         );
         x.actions
-            .push(Action::new("new-query", "New Query", "File", "", state::new_query).icon("file"));
+            .push(Action::new("new-query", "Open Console", "Database", "", state::new_query).icon("terminal"));
+        x.actions.push(
+            Action::new("new-console", "New Console", "Database", "", |ide| {
+                let name = state::db(&ide.env).active.clone();
+                match name {
+                    Some(n) => state::new_console(ide, &n),
+                    None => connect::open(ide, None),
+                }
+            })
+            .icon("file"),
+        );
+        x.actions.push(
+            Action::new("query-history", "Query History…", "Database", "Ctrl+Alt+E", |ide| {
+                let name = ide
+                    .active_path()
+                    .and_then(|p| state::conn_of(ide, &p))
+                    .or_else(|| state::db(&ide.env).active.clone());
+                if let Some(n) = name {
+                    dialogs::history(ide, &n);
+                }
+            })
+            .icon("clock"),
+        );
+        x.actions.push(
+            Action::new("db-commit", "Commit", "Database", "", |ide| {
+                if let Some(n) = live_conn(ide) {
+                    state::end_tx(ide, &n, true);
+                }
+            })
+            .icon("commit")
+            .when(|ide| live_conn(ide).is_some_and(|n| state::db(&ide.env).live.get(&n).is_some_and(|l| l.tx))),
+        );
+        x.actions.push(
+            Action::new("db-rollback", "Roll Back", "Database", "", |ide| {
+                if let Some(n) = live_conn(ide) {
+                    state::end_tx(ide, &n, false);
+                }
+            })
+            .icon("undo")
+            .when(|ide| live_conn(ide).is_some_and(|n| state::db(&ide.env).live.get(&n).is_some_and(|l| l.tx))),
+        );
+        x.actions.push(
+            Action::new("db-refresh", "Read the Schema Again", "Database", "", |ide| {
+                let name = state::db(&ide.env).active.clone();
+                if let Some(n) = name {
+                    state::refresh(ide, &n);
+                }
+            })
+            .icon("refresh"),
+        );
     }
 }

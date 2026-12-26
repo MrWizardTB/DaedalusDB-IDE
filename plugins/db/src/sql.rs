@@ -320,7 +320,7 @@ mod tests {
                 columns: vec![Column {
                     name: "age".into(),
                     kind: "int".into(),
-                    key: false,
+                    ..Column::default()
                 }],
                 ..Item::default()
             }],
