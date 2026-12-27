@@ -1,5 +1,10 @@
 # What is new in Daedalus DB
 
+## 1.0.1 (2026-12-27)
+
+- The whole source in one repository: `core/` holds the Daedalus core (Platform 1.0.6, branch
+  `fast-v1`, 3d327ca) and Daedalus Web's bundle script, so one clone builds the IDE, with nothing beside it.
+
 ## 1.0.0 (2026-12-26)
 
 On Daedalus Platform 1.0.6. The first Daedalus DB: an IDE for databases, like DataGrip.

@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "daedalus-db"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "daedalus-ai",
  "daedalus-plugin-db",
@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "daedalus-plugin-db"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "daedalus-ui",
  "serde_json",

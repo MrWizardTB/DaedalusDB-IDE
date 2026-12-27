@@ -1,4 +1,4 @@
-# Daedalus DB 1.0.0
+# Daedalus DB 1.0.1
 
 An IDE for databases, like DataGrip, on the Daedalus Platform. Free and open source, under the [MIT licence](LICENSE).
 
