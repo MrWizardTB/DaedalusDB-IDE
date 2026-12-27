@@ -21,17 +21,14 @@ projects also have a `compose.yaml` that starts a server with Docker.
 
 ## Build
 
-    ../DaedalusWeb/scripts/bundle               # Node.js and the database drivers: once
+    core/web/scripts/bundle                     # Node.js and the database drivers: once
     scripts/bundle                              # the helper, beside them
     DAEDALUS_BUNDLED=$PWD/../.build/lib scripts/cargo-safe run -p daedalus-db -- FOLDER
 
-The [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform) has to be cloned
-beside it, as `../DaedalusPlatform`, and [Daedalus Web](https://github.com/MrWizardTB/DaedalusWeb-IDE)
-as `../DaedalusWeb` (its `scripts/bundle` brings Node.js and the drivers). For this release:
+This repository holds all the IDE's source code: `core/` contains the Daedalus core and Daedalus
+Web's bundle script, so one clone builds the whole IDE.
 
     git clone https://github.com/MrWizardTB/DaedalusDB-IDE.git DaedalusDB
-    git clone -b v1.0.6 https://github.com/MrWizardTB/DaedalusPlatform.git DaedalusPlatform
-    git clone -b v1.0.6 https://github.com/MrWizardTB/DaedalusWeb-IDE.git DaedalusWeb
     cd DaedalusDB
 
 Build from inside this folder: `.cargo/config.toml` puts the build in `../.build`, which the
@@ -42,6 +39,9 @@ editions share. Tests: `scripts/cargo-safe test -p daedalus-plugin-db`.
 | `app` | `main.rs`: the name, the logo and the list of plugins |
 | `plugins/db` | The Database Explorer, results and data editing, consoles, dialogs, completion, new projects |
 | `tools` | `db.mjs`, the helper that talks to the databases |
+| `core/crates` | The Daedalus core: text, platform, UI and AI. Copied from [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform), branch `fast-v1`, commit 3d327ca |
+| `core/assets` | The core's icons, fonts, themes and brand |
+| `core/web` | Daedalus Web's bundle script with the pins and tools it reads (v1.0.6) |
 | `brand` | Logo and tiles (from the Daedalus Studio brand) |
 
 ## How it works
